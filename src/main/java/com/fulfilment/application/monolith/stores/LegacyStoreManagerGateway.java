@@ -1,11 +1,16 @@
 package com.fulfilment.application.monolith.stores;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.jboss.logging.Logger;
 
 @ApplicationScoped
 public class LegacyStoreManagerGateway {
+
+  private static final Logger LOGGER =
+      Logger.getLogger(LegacyStoreManagerGateway.class.getName());
 
   public void createStoreOnLegacySystem(Store store) {
     // just to emulate as this would send this to a legacy system, let's write a temp file with the
@@ -44,8 +49,8 @@ public class LegacyStoreManagerGateway {
       Files.delete(tempFile);
       System.out.println("Temporary file deleted.");
 
-    } catch (Exception e) {
-      e.printStackTrace();
+    } catch (IOException e) {
+      LOGGER.error("Failed to synchronize store with the legacy system.", e);
     }
   }
 }

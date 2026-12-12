@@ -33,4 +33,31 @@ public class ProductEndpointTest {
         .statusCode(200)
         .body(not(containsString("TONSTAD")), containsString("KALLAX"), containsString("BESTÅ"));
   }
+
+  @Test
+  public void testCreateAndUpdateRejectMissingOrBlankNames() {
+    given()
+        .contentType("application/json")
+        .body("null")
+        .when()
+        .post("/product")
+        .then()
+        .statusCode(422);
+
+    given()
+        .contentType("application/json")
+        .body("{\"name\":\"   \"}")
+        .when()
+        .post("/product")
+        .then()
+        .statusCode(422);
+
+    given()
+        .contentType("application/json")
+        .body("{}")
+        .when()
+        .put("/product/1")
+        .then()
+        .statusCode(422);
+  }
 }

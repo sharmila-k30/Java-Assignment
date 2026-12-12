@@ -48,6 +48,7 @@ public class ProductResource {
   @POST
   @Transactional
   public Response create(Product product) {
+    validateProductName(product);
     if (product.id != null) {
       throw new WebApplicationException("Id was invalidly set on request.", 422);
     }
@@ -60,9 +61,7 @@ public class ProductResource {
   @Path("{id}")
   @Transactional
   public Product update(Long id, Product product) {
-    if (product.name == null) {
-      throw new WebApplicationException("Product Name was not set on request.", 422);
-    }
+    validateProductName(product);
 
     Product entity = productRepository.findById(id);
 
@@ -78,6 +77,12 @@ public class ProductResource {
     productRepository.persist(entity);
 
     return entity;
+  }
+
+  private void validateProductName(Product product) {
+    if (product == null || product.name == null || product.name.isBlank()) {
+      throw new WebApplicationException("Product name must be provided.", 422);
+    }
   }
 
   @DELETE

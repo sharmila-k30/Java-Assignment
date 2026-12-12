@@ -53,6 +53,7 @@ public class StoreResource {
   @POST
   @Transactional
   public Response create(Store store) {
+    validateStoreName(store);
     if (store.id != null) {
       throw new WebApplicationException("Id was invalidly set on request.", 422);
     }
@@ -69,9 +70,7 @@ public class StoreResource {
   @Path("{id}")
   @Transactional
   public Store update(Long id, Store updatedStore) {
-    if (updatedStore.name == null) {
-      throw new WebApplicationException("Store Name was not set on request.", 422);
-    }
+    validateStoreName(updatedStore);
     rejectNegativeStock(updatedStore.quantityProductsInStock);
 
     Store entity = Store.findById(id);
@@ -96,6 +95,9 @@ public class StoreResource {
         || (updatedStore.name == null && updatedStore.quantityProductsInStock == null)) {
       throw new WebApplicationException("At least one Store field must be provided.", 422);
     }
+    if (updatedStore.name != null && updatedStore.name.isBlank()) {
+      throw new WebApplicationException("Store name cannot be blank.", 422);
+    }
     if (updatedStore.quantityProductsInStock != null
         && updatedStore.quantityProductsInStock < 0) {
       throw new WebApplicationException("Stock quantity cannot be negative.", 422);
@@ -118,6 +120,12 @@ public class StoreResource {
     afterSuccessfulCommit(() -> legacyStoreManagerGateway.updateStoreOnLegacySystem(entity));
 
     return entity;
+  }
+
+  private void validateStoreName(Store store) {
+    if (store == null || store.name == null || store.name.isBlank()) {
+      throw new WebApplicationException("Store name must be provided.", 422);
+    }
   }
 
   private void rejectNegativeStock(int quantityProductsInStock) {

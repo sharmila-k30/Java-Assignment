@@ -101,6 +101,58 @@ public class StoreResourceTest {
   }
 
   @Test
+  public void testCreateUpdateAndPatchRejectMissingOrBlankNames() {
+    given()
+        .contentType("application/json")
+        .body("null")
+        .when()
+        .post("/store")
+        .then()
+        .statusCode(422);
+
+    given()
+        .contentType("application/json")
+        .body("{}")
+        .when()
+        .post("/store")
+        .then()
+        .statusCode(422);
+
+    given()
+        .contentType("application/json")
+        .body("{\"name\":\"   \",\"quantityProductsInStock\":0}")
+        .when()
+        .post("/store")
+        .then()
+        .statusCode(422);
+
+    assertFalse(legacyGateway.createObservedCommittedStore.get());
+
+    long storeId = createStore();
+    legacyGateway.updateObservedCommittedStore.set(false);
+    legacyGateway.patchObservedCommittedStore.set(false);
+
+    given()
+        .contentType("application/json")
+        .body("{\"name\":\"   \",\"quantityProductsInStock\":7}")
+        .when()
+        .put("/store/" + storeId)
+        .then()
+        .statusCode(422);
+
+    given()
+        .contentType("application/json")
+        .body("{\"name\":\"   \"}")
+        .when()
+        .patch("/store/" + storeId)
+        .then()
+        .statusCode(422);
+
+    assertFalse(legacyGateway.updateObservedCommittedStore.get());
+    assertFalse(legacyGateway.patchObservedCommittedStore.get());
+  }
+
+  @Test
   public void testRolledBackCreateDoesNotCallLegacy() {
     given()
         .contentType("application/json")

@@ -30,6 +30,22 @@ Execute the Maven build on the root of the project:
 ./mvnw package
 ```
 
+### Running tests with coverage
+
+Run the verification build without coverage:
+
+```sh
+./mvnw clean verify
+```
+
+Run it with the JaCoCo coverage profile enabled:
+
+```sh
+./mvnw clean verify -Pcoverage
+```
+
+The coverage report is generated at `target/site/jacoco/index.html`.
+
 ## Running the demo
 
 ### Live coding with Quarkus

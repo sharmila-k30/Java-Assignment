@@ -46,6 +46,22 @@ Run it with the JaCoCo coverage profile enabled:
 
 The coverage report is generated at `target/site/jacoco/index.html`.
 
+#### Using a local PostgreSQL database for tests
+
+If PostgreSQL is running at `localhost:15432`, add these test-profile settings to
+`src/main/resources/application.properties` alongside the production settings:
+
+```properties
+%test.quarkus.datasource.db-kind=postgresql
+%test.quarkus.datasource.username=quarkus_test
+%test.quarkus.datasource.password=quarkus_test
+%test.quarkus.datasource.jdbc.url=jdbc:postgresql://localhost:15432/quarkus_test
+%test.quarkus.datasource.devservices.enabled=false
+```
+
+These settings make tests use the local database instead of starting one through
+Quarkus Dev Services. Then run the coverage build with `./mvnw clean verify -Pcoverage`.
+
 ## Running the demo
 
 ### Live coding with Quarkus

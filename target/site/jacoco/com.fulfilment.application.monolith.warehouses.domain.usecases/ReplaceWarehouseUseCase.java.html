@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReplaceWarehouseUseCase.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">java-code-assignment</a> &gt; <a href="index.source.html" class="el_package">com.fulfilment.application.monolith.warehouses.domain.usecases</a> &gt; <span class="el_source">ReplaceWarehouseUseCase.java</span></div><h1>ReplaceWarehouseUseCase.java</h1><pre class="source lang-java linenums">package com.fulfilment.application.monolith.warehouses.domain.usecases;
+
+import com.fulfilment.application.monolith.warehouses.domain.models.Warehouse;
+import com.fulfilment.application.monolith.warehouses.domain.models.Location;
+import com.fulfilment.application.monolith.warehouses.domain.ports.LocationResolver;
+import com.fulfilment.application.monolith.warehouses.domain.ports.ReplaceWarehouseOperation;
+import com.fulfilment.application.monolith.warehouses.domain.ports.WarehouseStore;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
+import java.time.LocalDateTime;
+import java.util.Objects;
+
+@ApplicationScoped
+public class ReplaceWarehouseUseCase implements ReplaceWarehouseOperation {
+
+  private final WarehouseStore warehouseStore;
+  private final LocationResolver locationResolver;
+
+<span class="fc" id="L19">  public ReplaceWarehouseUseCase(</span>
+      WarehouseStore warehouseStore, LocationResolver locationResolver) {
+<span class="fc" id="L21">    this.warehouseStore = warehouseStore;</span>
+<span class="fc" id="L22">    this.locationResolver = locationResolver;</span>
+<span class="fc" id="L23">  }</span>
+
+  @Override
+  @Transactional
+  public void replace(Warehouse newWarehouse) {
+<span class="fc" id="L28">    validateRequest(newWarehouse);</span>
+
+<span class="fc" id="L30">    Warehouse currentWarehouse =</span>
+<span class="fc" id="L31">        warehouseStore.findByBusinessUnitCode(newWarehouse.businessUnitCode);</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">    if (currentWarehouse == null) {</span>
+<span class="fc" id="L33">      throw new WarehouseNotFoundException(</span>
+<span class="fc" id="L34">          &quot;Active warehouse not found for business unit code: &quot;</span>
+<span class="fc" id="L35">              + newWarehouse.businessUnitCode);</span>
+    }
+
+<span class="pc bpc" id="L38" title="2 of 4 branches missed.">    if (currentWarehouse.stock == null || currentWarehouse.stock &lt; 0) {</span>
+<span class="nc" id="L39">      throw new IllegalStateException(</span>
+<span class="nc" id="L40">          &quot;Existing warehouse has invalid stock: &quot; + currentWarehouse.businessUnitCode);</span>
+    }
+<span class="fc bfc" id="L42" title="All 2 branches covered.">    if (!newWarehouse.stock.equals(currentWarehouse.stock)) {</span>
+<span class="fc" id="L43">      throw new IllegalArgumentException(</span>
+<span class="fc" id="L44">          &quot;Replacement warehouse stock must match the current warehouse stock.&quot;);</span>
+    }
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">    if (newWarehouse.capacity &lt; currentWarehouse.stock) {</span>
+<span class="nc" id="L47">      throw new IllegalArgumentException(</span>
+<span class="nc" id="L48">          &quot;Replacement warehouse capacity cannot be less than the current stock.&quot;);</span>
+    }
+
+<span class="fc" id="L51">    Location location = locationResolver.resolveByIdentifier(newWarehouse.location);</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">    if (!Objects.equals(currentWarehouse.location, newWarehouse.location)) {</span>
+<span class="fc" id="L53">      throw new IllegalArgumentException(</span>
+<span class="fc" id="L54">          &quot;Replacement warehouse must use the current warehouse location.&quot;);</span>
+    }
+<span class="fc" id="L56">    validateLocationCapacity(newWarehouse, currentWarehouse, location);</span>
+
+<span class="fc" id="L58">    LocalDateTime replacementTime = LocalDateTime.now();</span>
+<span class="fc" id="L59">    currentWarehouse.archivedAt = replacementTime;</span>
+<span class="fc" id="L60">    warehouseStore.update(currentWarehouse);</span>
+
+<span class="fc" id="L62">    newWarehouse.createdAt = replacementTime;</span>
+<span class="fc" id="L63">    newWarehouse.archivedAt = null;</span>
+<span class="fc" id="L64">    warehouseStore.create(newWarehouse);</span>
+<span class="fc" id="L65">  }</span>
+
+  private void validateRequest(Warehouse warehouse) {
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">    if (warehouse == null) {</span>
+<span class="nc" id="L69">      throw new IllegalArgumentException(&quot;Replacement warehouse must be provided.&quot;);</span>
+    }
+<span class="pc bpc" id="L71" title="2 of 4 branches missed.">    if (warehouse.businessUnitCode == null || warehouse.businessUnitCode.isBlank()) {</span>
+<span class="nc" id="L72">      throw new IllegalArgumentException(&quot;Business unit code must be provided.&quot;);</span>
+    }
+<span class="pc bpc" id="L74" title="2 of 4 branches missed.">    if (warehouse.location == null || warehouse.location.isBlank()) {</span>
+<span class="nc" id="L75">      throw new IllegalArgumentException(&quot;Location must be provided.&quot;);</span>
+    }
+<span class="pc bpc" id="L77" title="2 of 4 branches missed.">    if (warehouse.capacity == null || warehouse.stock == null) {</span>
+<span class="nc" id="L78">      throw new IllegalArgumentException(&quot;Warehouse capacity and stock must be provided.&quot;);</span>
+    }
+<span class="pc bpc" id="L80" title="2 of 4 branches missed.">    if (warehouse.capacity &lt; 0 || warehouse.stock &lt; 0) {</span>
+<span class="nc" id="L81">      throw new IllegalArgumentException(&quot;Warehouse capacity and stock cannot be negative.&quot;);</span>
+    }
+<span class="fc bfc" id="L83" title="All 2 branches covered.">    if (warehouse.stock &gt; warehouse.capacity) {</span>
+<span class="fc" id="L84">      throw new IllegalArgumentException(&quot;Warehouse capacity cannot be less than its stock.&quot;);</span>
+    }
+<span class="fc" id="L86">  }</span>
+
+  private void validateLocationCapacity(
+      Warehouse newWarehouse, Warehouse currentWarehouse, Location location) {
+<span class="fc" id="L90">    int activeWarehouseCount = 0;</span>
+<span class="fc" id="L91">    long activeCapacity = 0;</span>
+
+<span class="fc bfc" id="L93" title="All 2 branches covered.">    for (Warehouse existing : warehouseStore.getAll()) {</span>
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">      if (existing.archivedAt != null</span>
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">          || !Objects.equals(location.identification, existing.location)</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">          || Objects.equals(currentWarehouse.businessUnitCode, existing.businessUnitCode)) {</span>
+<span class="fc" id="L97">        continue;</span>
+      }
+<span class="pc bpc" id="L99" title="2 of 4 branches missed.">      if (existing.capacity == null || existing.capacity &lt; 0) {</span>
+<span class="nc" id="L100">        throw new IllegalStateException(</span>
+<span class="nc" id="L101">            &quot;Existing warehouse has invalid capacity: &quot; + existing.businessUnitCode);</span>
+      }
+
+<span class="fc" id="L104">      activeWarehouseCount++;</span>
+<span class="fc" id="L105">      activeCapacity += existing.capacity;</span>
+    }
+
+<span class="pc bpc" id="L108" title="1 of 2 branches missed.">    if (activeWarehouseCount + 1 &gt; location.maxNumberOfWarehouses) {</span>
+<span class="nc" id="L109">      throw new IllegalArgumentException(</span>
+<span class="nc" id="L110">          &quot;Maximum number of warehouses reached for location: &quot; + location.identification);</span>
+    }
+<span class="fc bfc" id="L112" title="All 2 branches covered.">    if (activeCapacity + newWarehouse.capacity &gt; location.maxCapacity) {</span>
+<span class="fc" id="L113">      throw new IllegalArgumentException(</span>
+<span class="fc" id="L114">          &quot;Total warehouse capacity would exceed the limit for location: &quot;</span>
+<span class="fc" id="L115">              + location.identification);</span>
+    }
+<span class="fc" id="L117">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

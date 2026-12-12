@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WarehouseResourceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">java-code-assignment</a> &gt; <a href="index.source.html" class="el_package">com.fulfilment.application.monolith.warehouses.adapters.restapi</a> &gt; <span class="el_source">WarehouseResourceImpl.java</span></div><h1>WarehouseResourceImpl.java</h1><pre class="source lang-java linenums">package com.fulfilment.application.monolith.warehouses.adapters.restapi;
+
+import com.fulfilment.application.monolith.warehouses.adapters.database.WarehouseRepository;
+import com.fulfilment.application.monolith.warehouses.domain.usecases.WarehouseNotFoundException;
+import com.fulfilment.application.monolith.warehouses.domain.ports.ArchiveWarehouseOperation;
+import com.fulfilment.application.monolith.warehouses.domain.ports.CreateWarehouseOperation;
+import com.fulfilment.application.monolith.warehouses.domain.ports.ReplaceWarehouseOperation;
+import com.warehouse.api.WarehouseResource;
+import com.warehouse.api.beans.Warehouse;
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.NotFoundException;
+import java.util.List;
+import java.util.NoSuchElementException;
+
+@RequestScoped
+<span class="nc" id="L19">public class WarehouseResourceImpl implements WarehouseResource {</span>
+
+  @Inject private WarehouseRepository warehouseRepository;
+  @Inject private ArchiveWarehouseOperation archiveWarehouseOperation;
+  @Inject private CreateWarehouseOperation createWarehouseOperation;
+  @Inject private ReplaceWarehouseOperation replaceWarehouseOperation;
+
+  @Override
+  public List&lt;Warehouse&gt; listAllWarehousesUnits() {
+<span class="nc" id="L28">    return warehouseRepository.getAll().stream().map(this::toWarehouseResponse).toList();</span>
+  }
+
+  @Override
+  public Warehouse createANewWarehouseUnit(@NotNull Warehouse data) {
+<span class="nc" id="L33">    var domainWarehouse = new com.fulfilment.application.monolith.warehouses.domain.models.Warehouse();</span>
+<span class="nc" id="L34">    domainWarehouse.businessUnitCode = data.getBusinessUnitCode();</span>
+<span class="nc" id="L35">    domainWarehouse.location = data.getLocation();</span>
+<span class="nc" id="L36">    domainWarehouse.capacity = data.getCapacity();</span>
+<span class="nc" id="L37">    domainWarehouse.stock = data.getStock();</span>
+    try {
+<span class="nc" id="L39">      createWarehouseOperation.create(domainWarehouse);</span>
+<span class="nc" id="L40">    } catch (NoSuchElementException exception) {</span>
+<span class="nc" id="L41">      throw new BadRequestException(exception.getMessage());</span>
+<span class="nc" id="L42">    } catch (IllegalArgumentException exception) {</span>
+<span class="nc" id="L43">      throw new BadRequestException(exception.getMessage());</span>
+<span class="nc" id="L44">    }</span>
+<span class="nc" id="L45">    return toWarehouseResponse(domainWarehouse);</span>
+  }
+
+  @Override
+  public Warehouse getAWarehouseUnitByID(String id) {
+<span class="nc" id="L50">    long warehouseId = parseWarehouseId(id);</span>
+<span class="nc" id="L51">    var warehouse = warehouseRepository.findByDatabaseId(warehouseId);</span>
+<span class="nc bnc" id="L52" title="All 2 branches missed.">    if (warehouse == null) {</span>
+<span class="nc" id="L53">      throw new NotFoundException(&quot;Warehouse not found for ID: &quot; + id);</span>
+    }
+
+<span class="nc" id="L56">    return toWarehouseResponse(warehouse);</span>
+  }
+
+  @Override
+  public void archiveAWarehouseUnitByID(String id) {
+<span class="nc" id="L61">    long warehouseId = parseWarehouseId(id);</span>
+    try {
+<span class="nc" id="L63">      archiveWarehouseOperation.archive(warehouseId);</span>
+<span class="nc" id="L64">    } catch (WarehouseNotFoundException exception) {</span>
+<span class="nc" id="L65">      throw new NotFoundException(exception.getMessage());</span>
+<span class="nc" id="L66">    } catch (IllegalArgumentException exception) {</span>
+<span class="nc" id="L67">      throw new BadRequestException(exception.getMessage());</span>
+<span class="nc" id="L68">    }</span>
+<span class="nc" id="L69">  }</span>
+
+  @Override
+  public Warehouse replaceTheCurrentActiveWarehouse(
+      String businessUnitCode, @NotNull Warehouse data) {
+<span class="nc" id="L74">    var domainWarehouse = new com.fulfilment.application.monolith.warehouses.domain.models.Warehouse();</span>
+<span class="nc" id="L75">    domainWarehouse.businessUnitCode = businessUnitCode;</span>
+<span class="nc" id="L76">    domainWarehouse.location = data.getLocation();</span>
+<span class="nc" id="L77">    domainWarehouse.capacity = data.getCapacity();</span>
+<span class="nc" id="L78">    domainWarehouse.stock = data.getStock();</span>
+
+    try {
+<span class="nc" id="L81">      replaceWarehouseOperation.replace(domainWarehouse);</span>
+<span class="nc" id="L82">    } catch (WarehouseNotFoundException exception) {</span>
+<span class="nc" id="L83">      throw new NotFoundException(exception.getMessage());</span>
+<span class="nc" id="L84">    } catch (NoSuchElementException exception) {</span>
+<span class="nc" id="L85">      throw new BadRequestException(exception.getMessage());</span>
+<span class="nc" id="L86">    } catch (IllegalArgumentException exception) {</span>
+<span class="nc" id="L87">      throw new BadRequestException(exception.getMessage());</span>
+<span class="nc" id="L88">    }</span>
+
+<span class="nc" id="L90">    return toWarehouseResponse(domainWarehouse);</span>
+  }
+
+  private long parseWarehouseId(String id) {
+    try {
+<span class="nc" id="L95">      long warehouseId = Long.parseLong(id);</span>
+<span class="nc bnc" id="L96" title="All 2 branches missed.">      if (warehouseId &lt;= 0) {</span>
+<span class="nc" id="L97">        throw new BadRequestException(&quot;Warehouse ID must be a positive number.&quot;);</span>
+      }
+<span class="nc" id="L99">      return warehouseId;</span>
+<span class="nc" id="L100">    } catch (NumberFormatException exception) {</span>
+<span class="nc" id="L101">      throw new BadRequestException(&quot;Warehouse ID must be a positive number.&quot;);</span>
+    }
+  }
+
+  private Warehouse toWarehouseResponse(
+      com.fulfilment.application.monolith.warehouses.domain.models.Warehouse warehouse) {
+<span class="nc" id="L107">    var response = new Warehouse();</span>
+<span class="nc bnc" id="L108" title="All 2 branches missed.">    response.setId(warehouse.id == null ? null : warehouse.id.toString());</span>
+<span class="nc" id="L109">    response.setBusinessUnitCode(warehouse.businessUnitCode);</span>
+<span class="nc" id="L110">    response.setLocation(warehouse.location);</span>
+<span class="nc" id="L111">    response.setCapacity(warehouse.capacity);</span>
+<span class="nc" id="L112">    response.setStock(warehouse.stock);</span>
+
+<span class="nc" id="L114">    return response;</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -10,6 +10,15 @@ You will find the tasks of this assignment on [CODE_ASSIGNMENT](CODE_ASSIGNMENT.
 
 This is based on https://github.com/quarkusio/quarkus-quickstarts
 
+## Functionality and assumptions
+
+- **Products:** list, retrieve, create, update, and delete products.
+- **Stores:** list, retrieve, create, update, partially update, and delete stores. Legacy-system synchronization happens only after the database transaction commits.
+- **Warehouses:** list, retrieve, create, replace, and archive warehouses. Archiving is soft; archived warehouses are excluded from active queries.
+- Warehouse business-unit codes and locations are required and cannot be null or blank. Codes must be unique among active warehouses, and locations must be valid; each location determines the active warehouse-count and total-capacity limits. Capacity and stock are required, must be non-negative, and stock cannot exceed capacity. Replacement keeps the same business-unit code and location, and preserves the current stock.
+- The test profile expects PostgreSQL at `localhost:15432` with database, username, and password `quarkus_test`. Dev Services is disabled for tests, so PostgreSQL must already be running.
+- Hibernate is configured with `drop-and-create` and loads `import.sql`; use a disposable database because its schema and data are recreated.
+
 ### Requirements
 
 To compile and run this demo you will need:
@@ -45,22 +54,13 @@ Run it with the JaCoCo coverage profile enabled:
 ```
 
 The coverage report is generated at `target/site/jacoco/index.html`.
+The JaCoCo profile generates a report but does not enforce a minimum coverage threshold.
 
 #### Using a local PostgreSQL database for tests
 
-If PostgreSQL is running at `localhost:15432`, add these test-profile settings to
-`src/main/resources/application.properties` alongside the production settings:
-
-```properties
-%test.quarkus.datasource.db-kind=postgresql
-%test.quarkus.datasource.username=quarkus_test
-%test.quarkus.datasource.password=quarkus_test
-%test.quarkus.datasource.jdbc.url=jdbc:postgresql://localhost:15432/quarkus_test
-%test.quarkus.datasource.devservices.enabled=false
-```
-
-These settings make tests use the local database instead of starting one through
-Quarkus Dev Services. Then run the coverage build with `./mvnw clean verify -Pcoverage`.
+The test datasource settings are already in `src/main/resources/application.properties`.
+Make sure PostgreSQL is running at the configured address before running tests. If you
+use a different database, update the `%test` datasource settings there.
 
 ## Running the demo
 
@@ -88,7 +88,9 @@ First compile it:
 ./mvnw package
 ```
 
-Next we need to make sure you have a PostgreSQL instance running (Quarkus automatically starts one for dev and test mode). To set up a PostgreSQL database with Docker:
+Before running the app, make sure PostgreSQL is running. Quarkus Dev Services can start a
+database for dev mode when Docker is available. Tests use the configured local database
+and do not start one automatically. To start that database with Docker:
 
 ```sh
 docker run -it --rm=true --name quarkus_test -e POSTGRES_USER=quarkus_test -e POSTGRES_PASSWORD=quarkus_test -e POSTGRES_DB=quarkus_test -p 15432:5432 postgres:13.3

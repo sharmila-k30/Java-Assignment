@@ -89,3 +89,4 @@ Using **IntelliJ**, in case the generated code is not recognized and you have co
 ## Warehouse lifecycle behavior
 
 Archiving is a soft delete: the warehouse row is retained so replacement history is not destroyed. Archived warehouses are hidden from warehouse listings, ID lookup, and active business-unit-code lookup. This allows a replacement to reuse the archived warehouse's business-unit code while preserving the old row in the database.
+# Java-Assignment
